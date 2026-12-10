@@ -200,12 +200,16 @@
     b.spearman.toFixed(2) + ' and ' + (b.within_5x_share * 100).toFixed(0) +
     '% of predictions land within 5× of actual (n=' + b.n + '). That is an ' +
     'in-snapshot validation, not a historical backtest: the sealed snapshot has no ' +
-    'past TVL to backtest against, and we do not claim one.</p>' +
+    'past TVL to backtest against, and we do not claim one. Spearman ρ is a rank ' +
+    'correlation, not a classification AUC; the two measure different things and ' +
+    'neither substitutes for the other.</p>' +
     '<ul>' +
     '<li><strong>Multiples are descriptive, not causal.</strong> They say what the market ' +
     'currently pays per dollar of TVL in a category, not what a future token must be worth.</li>' +
     '<li><strong>Two of the top three are vault/curator protocols</strong> (veda, ' +
-    'steakhouse-financial) and the third is stablecoin-adjacent (usdd). Their rows carry ' +
+    'steakhouse-financial) and the remaining one is stablecoin-adjacent (usdd). ' +
+    'Veda ranks aggregate vault TVL; underlying protocol exposure is shared with ' +
+    'the protocols its vaults deposit into. Their rows carry ' +
     'caveats; rank is P(launch)-weighted expected value, so steakhouse-financial’s ' +
     '$564.9M implied-if-launched does not buy it rank 1 at P(launch) 0.106.</li>' +
     '<li><strong>Worst misses on tokened protocols:</strong> ' + worst + '. ' +
