@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by expected value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span class="sweep"></span></div>
+      <div>
+        <h1>TOKEN RADAR</h1>
+        <p class="tagline">Pre-token protocols ranked by expected value — what a token
+        would be worth if it launches, weighted by how likely a launch is.</p>
+      </div>
+    </div>
+    <dl class="stats" id="stats"></dl>
+  </div>
+  <p class="formula" id="formula"></p>
+</header>
+
+<main>
+  <section class="controls" aria-label="Board controls">
+    <label>Search <input id="search" type="search" placeholder="name or slug"></label>
+    <label>Category <select id="category"></select></label>
+    <label class="check"><input id="watchlist-only" type="checkbox"> Watchlist only (40)</label>
+    <label>Sort
+      <select id="sort">
+        <option value="rank">Rank (expected value)</option>
+        <option value="implied">Implied if launched</option>
+        <option value="tvl">TVL</option>
+        <option value="p">P(launch)</option>
+        <option value="growth">7-day growth</option>
+      </select>
+    </label>
+    <span class="count" id="count"></span>
+  </section>
+  <p class="rank-explainer">Ranked by expected value = implied-if-launched × P(launch).
+  Steakhouse Financial ranks 3 despite $564.9M implied because P(launch) = 0.098.</p>
+  <p class="filter-chip" id="filter-chip" hidden></p>
+
+  <div class="layout">
+    <section class="board-wrap" aria-label="Ranked board">
+      <table class="board">
+        <thead>
+          <tr>
+            <th class="num">Rank<br><span class="th-sub">90% interval</span></th>
+            <th>Protocol</th>
+            <th class="num">TVL</th>
+            <th class="num">7d</th>
+            <th class="num">Multiple</th>
+            <th class="num">P(launch)</th>
+            <th class="num">Implied<br><span class="th-sub">if launched</span></th>
+            <th class="num">Expected<br><span class="th-sub">rank key</span></th>
+          </tr>
+        </thead>
+        <tbody id="board-body"></tbody>
+      </table>
+      <p class="board-note">Rank is P(launch)-weighted expected value, never raw implied
+      value. The bar under each rank is its bootstrap 90% rank interval: where the row
+      lands when category peer multiples are resampled (seed 42, 1,000 draws).
+      <span class="wl-badge">WL</span> = house watchlist. ⚠ = caveat on the row, click for detail.</p>
+    </section>
+
+    <aside class="detail" id="detail" aria-label="Protocol detail">
+      <p class="detail-empty">Select a protocol to see its factor breakdown,
+      caveats, and farm plan with costs and times.</p>
+    </aside>
+  </div>
+
+  <section class="panel" id="calibration-panel">
+    <h2>Category calibration — measured on this snapshot</h2>
+    <p>Each category multiple is the median market-cap/TVL of its already-tokened
+    peers, shrunk toward the global median (weight 10) because several categories
+    have only a handful of peers. Categories with fewer than 3 peers merge into the
+    global peer set. The IQR is the honest part: market-cap per dollar of TVL is
+    dispersed by an order of magnitude.</p>
+    <table class="calibration">
+      <thead><tr><th>Category</th><th class="num">Peers</th><th class="num">Peer median</th>
+      <th class="num">Multiple used</th><th class="num">IQR</th><th></th></tr></thead>
+      <tbody id="calibration-body"></tbody>
+    </table>
+  </section>
+
+  <section class="panel disclosure" id="disclosure-panel">
+    <h2>Disclosure — what this model does not do</h2>
+    <div id="disclosure-body"></div>
+  </section>
+
+  <section class="panel" id="measured-panel">
+    <h2>Measured vs stated</h2>
+    <div class="two-col">
+      <div>
+        <h3>Measured from the snapshot</h3>
+        <ul>
+          <li>TVL, seven-day TVL change, listing date and age</li>
+          <li>Category peer medians, IQRs and peer counts</li>
+          <li>Category launch base rates</li>
+          <li>Baseline errors on the 128 tokened protocols</li>
+          <li>Rank intervals (bootstrap over measured peers)</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Stated assumptions</h3>
+        <ul>
+          <li>Growth clamp [-50%, +100%] scaled by 1/200</li>
+          <li>Maturity curve; unknown listing date treated as 365 days</li>
+          <li>Shrinkage weight 10; multiple clamp [0.02, 2.0]; value cap $10B</li>
+          <li>P(launch) age-factor shape — a proxy, not a measured probability</li>
+          <li>Farm-plan cost and time estimates for a small test position</li>
+          <li>63-slug parent-token denylist (DefiLlama parentProtocol, checked 2026-12-10)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p id="footer-note"></p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
