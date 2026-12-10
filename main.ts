@@ -161,3 +161,16 @@ process.stdout.write(
   `token radar: ${snap.protocols.length} protocols, ${snap.watchlist.length} watchlist, ` +
     `${rows.length} rows ranked; dashboard ${dash.length} files, ${shots.length} screenshots\n`,
 );
+
+// Ablation self-check: the model is decomposable, so print what each term
+// contributes on the top row. Implied value with the growth term removed,
+// with the maturity term removed, and P(launch) at age zero (a protocol
+// listed today) next to the shipped numbers.
+const top = rows[0]!;
+const noGrowth = Math.round(top.implied_value_usd / top.growth_factor);
+const noMaturity = Math.round(top.implied_value_usd / top.maturity_factor);
+process.stdout.write(
+  `ablation (${top.slug}): implied $${top.implied_value_usd} | without growth ` +
+    `$${noGrowth} | without maturity $${noMaturity} | P(launch) ${top.p_launch.toFixed(4)}` +
+    ` at age ${top.age_days ?? 'unknown'}d, lower at age 0 by the age factor\n`,
+);
