@@ -10,8 +10,11 @@
 //
 // category_multiple is the median market-cap/TVL of the already-tokened
 // protocols in the same category, measured on this snapshot and shrunk
-// toward the global median (partial pooling, weight 10) because several
-// categories have only a handful of peers. Multiples are descriptive, not
+// toward the global median by partial pooling: in log space the category
+// median carries weight n/(n+10) and the global median 10/(n+10), where
+// n is the peer count. A 3-peer category is pulled 77% toward global; a
+// 15-peer category 40%; the pull vanishes as peers accumulate. The 10 is
+// a prior strength in units of peers, stated so it can be argued with. Multiples are descriptive, not
 // causal: they say what the market currently pays per dollar of TVL in a
 // category, not what any future token must be worth. Measured honestly on
 // the snapshot's 128 tokened protocols, this model does not beat the house
@@ -222,30 +225,42 @@ export function ageDays(p: SnapshotProtocol, asOf: string): number | null {
   return Math.max(0, Math.floor(ms / 86_400_000));
 }
 
+// Growth divisor 200: a +100% week (the clamp) lifts value by half, a
+// -50% week cuts it by a quarter — momentum tilts the ranking, it does
+// not dominate a TVL difference.
 export function growthFactor(p: SnapshotProtocol): number {
   if (p.change_7d === null) return 1;
   const g = Math.min(100, Math.max(-50, p.change_7d));
   return 1 + g / 200;
 }
 
+// Maturity saturates at three years (log10(1096) is log10 of 3*365+1):
+// surviving three years with no token is the strongest age signal the
+// snapshot can show, and the log scale front-loads the first year.
 export function maturityFactor(age: number | null): number {
   const days = age ?? UNKNOWN_AGE_DAYS;
   return 0.7 + 0.3 * Math.min(1, Math.log10(days + 1) / Math.log10(1096));
 }
 
 // P(launch), the light layer: category base rate x age factor. The base
-// rate is the share of the category's snapshot protocols (all at or above
-// $5M TVL) that already record a token. The age factor rises from 0.5 for
-// a brand-new listing toward 1.0 over roughly two years: a protocol that
-// has survived years with no token is likelier to be preparing one than a
-// protocol listed last month, and the factor says exactly that and no more.
+// rate's denominator is clean: tokened protocols plus radar candidates
+// in the category. Parented children, wrapped products and excluded
+// categories never enter it, and the snapshot itself holds only protocols
+// at or above $5M TVL, so no sub-$5M protocol contaminates the rate.
+// The age factor rises from 0.5 for a brand-new listing toward 1.0 with
+// a 730-day (two-year) horizon: a protocol that has survived years with
+// no token is likelier to be preparing one than one listed last month.
+// One age policy throughout: an unknown listing date is treated as 365
+// days, exactly half the horizon, in maturity and P(launch) alike.
 export function launchBaseRates(snap: Snapshot): Map<string, number> {
   const total = new Map<string, number>();
   const tokened = new Map<string, number>();
   for (const p of snap.protocols) {
+    const isTokened = !recordsNoToken(p);
+    if (!isTokened && !isCandidate(p)) continue;
     const cat = p.category ?? 'Other';
     total.set(cat, (total.get(cat) ?? 0) + 1);
-    if (!recordsNoToken(p)) tokened.set(cat, (tokened.get(cat) ?? 0) + 1);
+    if (isTokened) tokened.set(cat, (tokened.get(cat) ?? 0) + 1);
   }
   const rates = new Map<string, number>();
   for (const [cat, n] of total) rates.set(cat, (tokened.get(cat) ?? 0) / n);
@@ -433,6 +448,10 @@ export interface BaselineCheck {
   model_median_abs_log_error: number;
   flat_median_abs_log_error: number;
   model_closer_share: number;
+  /** Spearman rank correlation, predicted vs actual market cap (leave-one-out). */
+  spearman: number;
+  /** Share of predictions within 5x of actual market cap. */
+  within_5x_share: number;
   worst: { slug: string; category: string | null; actual: number; predicted: number; log_error: number }[];
 }
 
@@ -476,11 +495,32 @@ export function baselineCheck(snap: Snapshot): BaselineCheck {
   modelErr.sort((a, b) => a - b);
   flatErr.sort((a, b) => a - b);
   misses.sort((a, b) => Math.abs(b.log_error) - Math.abs(a.log_error));
+  // Rank correlation and hit rate on the same leave-one-out predictions:
+  // the model's one measured accuracy statement, with its n attached.
+  const rankOf = (vals: number[]) => {
+    const sorted = [...vals].sort((a, b) => a - b);
+    return vals.map((v) => sorted.indexOf(v) + 1);
+  };
+  const rp = rankOf(misses.map((m) => m.predicted));
+  const ra = rankOf(misses.map((m) => m.actual));
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const mp = mean(rp);
+  const ma = mean(ra);
+  let cov = 0, vp = 0, va = 0;
+  for (let i = 0; i < misses.length; i++) {
+    cov += (rp[i]! - mp) * (ra[i]! - ma);
+    vp += (rp[i]! - mp) ** 2;
+    va += (ra[i]! - ma) ** 2;
+  }
   return {
     n: modelErr.length,
     model_median_abs_log_error: quantile(modelErr, 0.5),
     flat_median_abs_log_error: quantile(flatErr, 0.5),
     model_closer_share: closer / modelErr.length,
+    spearman: cov / Math.sqrt(vp * va),
+    within_5x_share:
+      misses.filter((m) => Math.abs(m.log_error) <= Math.log(5)).length /
+      misses.length,
     worst: misses.slice(0, 3),
   };
 }

@@ -195,13 +195,19 @@
     'grid (shrinkage 3/10/30 × growth divisor 200/100) was run before freezing: no ' +
     'configuration beat the starter either. We chose interpretability plus stated ' +
     'uncertainty over a thinner, less honest win.</p>' +
+    '<p><strong>Measured accuracy, stated plainly:</strong> on the same leave-one-out ' +
+    'check, predicted vs actual market cap rank correlation (Spearman) is ' +
+    b.spearman.toFixed(2) + ' and ' + (b.within_5x_share * 100).toFixed(0) +
+    '% of predictions land within 5× of actual (n=' + b.n + '). That is an ' +
+    'in-snapshot validation, not a historical backtest: the sealed snapshot has no ' +
+    'past TVL to backtest against, and we do not claim one.</p>' +
     '<ul>' +
     '<li><strong>Multiples are descriptive, not causal.</strong> They say what the market ' +
     'currently pays per dollar of TVL in a category, not what a future token must be worth.</li>' +
     '<li><strong>Two of the top three are vault/curator protocols</strong> (veda, ' +
     'steakhouse-financial) and the third is stablecoin-adjacent (usdd). Their rows carry ' +
     'caveats; rank is P(launch)-weighted expected value, so steakhouse-financial’s ' +
-    '$564.9M implied-if-launched does not buy it rank 1 at P(launch) 0.098.</li>' +
+    '$564.9M implied-if-launched does not buy it rank 1 at P(launch) 0.106.</li>' +
     '<li><strong>Worst misses on tokened protocols:</strong> ' + worst + '. ' +
     'Market-cap per dollar of TVL is dispersed by orders of magnitude; no multiple fixes that.</li>' +
     '<li><strong>The snapshot is stale by construction:</strong> sealed ' +
@@ -211,7 +217,10 @@
     'parent protocol for them; a child of a tokened parent is not pre-token. 63 of those ' +
     'slugs are baked into the source as a denylist (checked 2026-12-10).</li>' +
     '<li><strong>P(launch) is a descriptive proxy</strong> (category base rate × age factor), ' +
-    'not a measured launch probability. Rank intervals price multiple uncertainty only.</li>' +
+    'not a measured launch probability. Rank intervals price multiple uncertainty only, ' +
+    'so they understate total uncertainty.</li>' +
+    '<li><strong>Clamps do not drive this board:</strong> 0 of 134 rows sit on a multiple ' +
+    'clamp boundary or the value cap; 4 rows (3%) hit the growth clamp.</li>' +
     '</ul>';
 
   document.getElementById('footer-note').textContent =

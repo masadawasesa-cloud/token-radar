@@ -39,7 +39,7 @@
     <span class="count" id="count"></span>
   </section>
   <p class="rank-explainer">Ranked by expected value = implied-if-launched × P(launch).
-  Steakhouse Financial ranks 3 despite $564.9M implied because P(launch) = 0.098.</p>
+  Steakhouse Financial ranks 3 despite $564.9M implied because P(launch) = 0.106.</p>
   <p class="filter-chip" id="filter-chip" hidden></p>
 
   <div class="layout">
@@ -74,10 +74,11 @@
   <section class="panel" id="calibration-panel">
     <h2>Category calibration — measured on this snapshot</h2>
     <p>Each category multiple is the median market-cap/TVL of its already-tokened
-    peers, shrunk toward the global median (weight 10) because several categories
-    have only a handful of peers. Categories with fewer than 3 peers merge into the
-    global peer set. The IQR is the honest part: market-cap per dollar of TVL is
-    dispersed by an order of magnitude.</p>
+    peers, shrunk toward the global median by partial pooling: the category median
+    carries weight n/(n+10), the global median 10/(n+10), n = peer count — a 3-peer
+    category is pulled 77% toward global, a 15-peer category 40%. Categories with
+    fewer than 3 peers merge into the global peer set. The IQR is the honest part:
+    market-cap per dollar of TVL is dispersed by an order of magnitude.</p>
     <table class="calibration">
       <thead><tr><th>Category</th><th class="num">Peers</th><th class="num">Peer median</th>
       <th class="num">Multiple used</th><th class="num">IQR</th><th></th></tr></thead>
